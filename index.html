@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Çalışma Takvimi</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Haftalık çalışma saati takibi. Her gün için süre, yer ve saat ücreti girilir; hafta sonunda toplam saat ve kazanç görünür. iPhone takvimine benzer, timesheet gibi.">
+<style>
+:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--fg:#000;--mute:#6c6c70;--line:#d9d9de;--red:#e0342b;--field:#f2f2f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--card:#1c1c1e;--fg:#fff;--mute:#98989f;--line:#38383a;--red:#ff453a;--field:#2c2c2e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--fg:#fff;--mute:#98989f;--line:#38383a;--red:#ff453a;--field:#2c2c2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:12px}
+header{display:flex;align-items:center;gap:8px}
+h1{flex:1;margin:0;font-size:30px}
+button{font:inherit;color:var(--red);background:none;border:0;min-width:40px;min-height:40px;cursor:pointer}
+#range,#msg{color:var(--mute);font-size:14px;margin:2px 0 10px}
+input{font:inherit;width:100%;min-width:0;border:0;border-radius:8px;padding:7px 9px;background:var(--field);color:var(--fg)}
+.card{background:var(--card);border-radius:14px;padding:0 12px}
+.day{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-child{border:0}
+.date{width:52px;text-align:center;font-size:12px;color:var(--mute)}
+.date b{display:block;margin:2px auto;width:34px;line-height:34px;border-radius:50%;font-size:20px;color:var(--fg)}
+.today b{background:var(--red);color:#fff}
+.f{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+.f .p{grid-column:span 2}
+button:disabled{opacity:.3;cursor:default}
+textarea{width:100%;font:inherit;border:0;border-radius:8px;padding:8px;background:var(--card);color:var(--fg)}
+#bmsg{color:var(--mute);font-size:14px}
+.rate{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;margin-bottom:10px}
+.rate input{width:110px;text-align:end}
+.total{display:flex;justify-content:space-between;margin-top:10px;padding:14px 16px}
+.total div{font-size:13px;color:var(--mute)}
+.total strong{display:block;font-size:28px;color:var(--fg)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-child{border:0}.row input,.row select{width:58%}
+select{font:inherit;border:0;border-radius:8px;padding:7px;background:var(--field);color:var(--fg)}
+#month{background:var(--card);margin-bottom:2px}
+.bar{margin:8px 0;font-size:14px}.bar i{display:block;height:10px;border-radius:5px;background:var(--mute)}.bar.top i{background:var(--red)}
+[hidden]{display:none!important}
+#pick{width:100%;background:var(--card)}
+.chk{display:block;margin:10px 0}.chk input{width:auto}
+body.hide #rate{-webkit-text-security:disc}
+body.hide [data-k=r],body.hide .chk,body:not(.hide) #slash{display:none}
+body.hide .f [data-k=h]{grid-column:span 2}
+#eye{margin-inline-start:auto}.row #rate{width:40%}
+.brand{text-align:center;color:var(--mute);font-size:13px;margin:8px 0}
+.brand b{color:var(--fg)}
+.seg{display:flex;justify-content:center;align-items:center;gap:12px}.seg .on{font-weight:700;text-decoration:underline}
+.brand svg{vertical-align:-5px;margin-inline-end:6px}
+</style>
+</head>
+<body>
+<main>
+<div id="main">
+<header><h1 id="wk"></h1><button id="prev" aria-label="Önceki hafta">‹</button><button id="now">Bugün</button><button id="next" aria-label="Sonraki hafta">›</button><button id="open" aria-label="Profil">👤</button></header>
+<div id="range"></div>
+<div class="card" id="days"></div>
+<div class="card total"><div>Toplam saat<strong id="th"></strong></div><div style="text-align:end">Toplam kazanç<strong id="te"></strong></div></div>
+<div class="brand" dir="ltr"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="4" fill="#fff"/><path d="M0 7V4a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v3z" fill="#e0342b"/><text x="10" y="17" font-size="11" font-weight="700" text-anchor="middle" fill="#111">€</text></svg><b>Çalışma Takvimi</b><br>sdtkrdnz.github.io/calismatakvimi</div>
+</div>
+<div id="prof" hidden>
+<header><h1>Profil</h1><button id="close">Kapat</button></header>
+<div class="card">
+<label class="row"><span>Dil</span><select id="lang"><option value="tr">Türkçe</option><option value="nl">Nederlands</option><option value="en">English</option><option value="bg">Български</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="el">Ελληνικά</option><option value="pt">Português</option></select></label>
+<label class="row">Ad Soyad<input id="name" autocomplete="name"></label>
+<label class="row">Telefon<input id="phone" type="tel" autocomplete="tel"></label>
+<div class="row">Saat ücreti (€)<button id="eye" type="button" aria-label="👁"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 4l16 16"/></svg></button><input id="rate" inputmode="decimal" placeholder="0,00" aria-label="€"></div>
+</div>
+<label for="note">Notlar</label><textarea id="note" rows="5"></textarea>
+<button id="ana">Analiz</button> <button id="shw">Haftayı paylaş</button>
+<div id="shbox" hidden><select id="pick" aria-label="Hafta"></select><label class="chk"><input type="checkbox" id="pay"> <span>Ücreti de göster</span></label><textarea id="shtext" rows="9" readonly></textarea><button id="send">Paylaş</button><div id="shmsg" role="status"></div></div>
+<div id="anabox" hidden><div class="seg"><button id="mw">Hafta</button><button id="mm">Ay</button></div><div id="wnav" class="seg" dir="ltr"><button id="ap">‹</button><b id="aw"></b><button id="an">›</button></div><input id="month" type="month" aria-label="Ay"><div class="card total"><div>Toplam saat<strong id="mh"></strong></div><div style="text-align:end">Toplam kazanç<strong id="me"></strong></div></div><p id="best"></p><div id="bars"></div></div>
+</div>
+<div id="msg" role="status"></div>
+<button id="bak">Yedekle</button> <button id="res">Geri yükle</button>
+<textarea id="box" rows="4" aria-label="Yedek metni" placeholder="Yedek metni" hidden></textarea>
+<div id="bmsg" role="status"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let lang='tr';try{lang=localStorage.getItem('ct-lang')||'tr'}catch(e){}
+const D={"Çalışma yeri": ["Werkplek", "Workplace", "Работно място", "مكان العمل"], "Süre (saat)": ["Duur (uren)", "Hours worked", "Часове", "المدة (ساعات)"], "€/saat": ["€/uur", "€/hour", "€/час", "€/ساعة"], "Profil": ["Profiel", "Profile", "Профил", "الملف الشخصي"], "Kapat": ["Sluiten", "Close", "Затвори", "إغلاق"], "Bugün": ["Vandaag", "Today", "Днес", "اليوم"], "Ad Soyad": ["Naam", "Full name", "Име и фамилия", "الاسم الكامل"], "Telefon": ["Telefoon", "Phone", "Телефон", "الهاتف"], "Doğum tarihi": ["Geboortedatum", "Date of birth", "Дата на раждане", "تاريخ الميلاد"], "Yaş": ["Leeftijd", "Age", "Възраст", "العمر"], "Kan grubu": ["Bloedgroep", "Blood type", "Кръвна група", "فصيلة الدم"], "Seç": ["Kies", "Choose", "Избери", "اختر"], "Saat ücreti (€)": ["Uurloon (€)", "Hourly rate (€)", "Часова ставка (€)", "أجر الساعة (€)"], "Dil": ["Taal", "Language", "Език", "اللغة"], "Aylık analiz": ["Maandoverzicht", "Monthly report", "Месечен отчет", "التقرير الشهري"], "Ayın saati": ["Uren deze maand", "Hours this month", "Часове за месеца", "ساعات الشهر"], "Ayın kazancı": ["Verdiensten deze maand", "Earnings this month", "Доход за месеца", "دخل الشهر"], "Toplam saat": ["Totaal uren", "Total hours", "Общо часове", "مجموع الساعات"], "Toplam kazanç": ["Totaal verdiend", "Total earnings", "Общ доход", "مجموع الدخل"], "Yedekle": ["Back-up", "Back up", "Архивирай", "نسخ احتياطي"], "Geri yükle": ["Herstellen", "Restore", "Възстанови", "استعادة"], "Yedek metni": ["Back-uptekst", "Backup text", "Текст на архива", "نص النسخة الاحتياطية"], "sa": ["u", "h", "ч", "س"], "En çok çalıştığın hafta": ["Drukste week", "Busiest week", "Най-натоварена седмица", "أكثر أسبوع عملاً"], "Bu ayda kayıt yok.": ["Geen gegevens deze maand.", "No entries this month.", "Няма записи за този месец.", "لا توجد سجلات هذا الشهر."], "Bu cihaza kaydedildi.": ["Alleen op dit apparaat opgeslagen, niet in je account.", "Saved on this device only, not to your account.", "Запазено само на това устройство, не в профила.", "محفوظ على هذا الجهاز فقط، وليس في حسابك."], "Hesaba bağlı": ["Verbonden met account", "Connected to account", "Свързано с профила", "متصل بالحساب"], "Hesabına kaydedildi": ["Opgeslagen in je account", "Saved to your account", "Запазено в профила", "تم الحفظ في حسابك"], "Kaydedilemedi": ["Niet opgeslagen", "Not saved", "Не е запазено", "لم يتم الحفظ"], "Hesaba kaydedilemedi": ["Niet in account opgeslagen", "Could not save to account", "Неуспешно запазване в профила", "تعذر الحفظ في الحساب"], "Yükleniyor…": ["Laden…", "Loading…", "Зареждане…", "جارٍ التحميل…"], "Kayıtlar okunamadı. Sayfayı yenile.": ["Gegevens niet geladen. Vernieuw de pagina.", "Could not load entries. Refresh the page.", "Записите не се заредиха. Опреснете.", "تعذر تحميل السجلات. حدّث الصفحة."], "Kayıtlar okunamadı.": ["Gegevens niet geladen.", "Could not load entries.", "Записите не се заредиха.", "تعذر تحميل السجلات."], "Profil okunamadı.": ["Profiel niet geladen.", "Could not load profile.", "Профилът не се зареди.", "تعذر تحميل الملف الشخصي."], "Ücret değiştirilemedi. Tekrar dene.": ["Uurloon niet gewijzigd. Probeer opnieuw.", "Rate not changed. Try again.", "Ставката не е сменена. Опитайте пак.", "لم يتغير الأجر. حاول مرة أخرى."], "Yedeklenecek kayıt bulunamadı.": ["Niets om te back-uppen.", "Nothing to back up.", "Няма какво да се архивира.", "لا توجد سجلات للنسخ."], "Kopyalandı. Notlar’a yapıştırıp sakla.": ["Gekopieerd. Plak en bewaar in Notities.", "Copied. Paste it into Notes to keep it.", "Копирано. Запазете го в Бележки.", "تم النسخ. احفظه في الملاحظات."], "Kutudaki metnin tamamını kopyalayıp Notlar’a yapıştır.": ["Kopieer alle tekst en plak in Notities.", "Copy all the text and paste it into Notes.", "Копирайте целия текст в Бележки.", "انسخ النص كاملاً والصقه في الملاحظات."], "Yedeği kutuya yapıştır, sonra tekrar Geri yükle’ye bas.": ["Plak de back-up in het vak en tik weer op Herstellen.", "Paste the backup into the box, then tap Restore again.", "Поставете архива и натиснете пак Възстанови.", "الصق النسخة ثم اضغط استعادة مرة أخرى."], "Yedek geri yüklendi.": ["Back-up hersteld.", "Backup restored.", "Архивът е възстановен.", "تمت الاستعادة."], "Bu metin okunamadı. Yedeğin tamamını yapıştır.": ["Tekst niet leesbaar. Plak de hele back-up.", "Could not read this. Paste the whole backup.", "Текстът е нечетим. Поставете целия архив.", "تعذرت قراءة النص. الصق النسخة كاملة."], "Haftayı paylaş": ["Week delen", "Share week", "Сподели седмица", "مشاركة الأسبوع"], "Ücreti de göster": ["Loon tonen", "Include pay", "Покажи заплащането", "إظهار الأجر"], "Paylaş": ["Delen", "Share", "Сподели", "مشاركة"], "Paylaşılacak kayıt yok.": ["Niets om te delen.", "Nothing to share.", "Няма какво да се сподели.", "لا يوجد ما تشاركه."], "Kopyalandı.": ["Gekopieerd.", "Copied.", "Копирано.", "تم النسخ."], "Metni kutudan kopyala.": ["Kopieer de tekst uit het vak.", "Copy the text from the box.", "Копирайте текста от полето.", "انسخ النص من المربع."]};
+Object.assign(D,{'Analiz':['Analyse','Analysis','Анализ','التحليل'],'Hafta':['Week','Week','Седмица','أسبوع'],'Ay':['Maand','Month','Месец','شهر'],'Notlar':['Notities','Notes','Бележки','ملاحظات']});
+const E={"Çalışma yeri": ["Arbeitsort", "Χώρος εργασίας", "Local de trabalho"], "Süre (saat)": ["Dauer (Std.)", "Ώρες", "Horas"], "€/saat": ["€/Std.", "€/ώρα", "€/hora"], "Profil": ["Profil", "Προφίλ", "Perfil"], "Kapat": ["Schließen", "Κλείσιμο", "Fechar"], "Bugün": ["Heute", "Σήμερα", "Hoje"], "Ad Soyad": ["Name", "Ονοματεπώνυμο", "Nome completo"], "Telefon": ["Telefon", "Τηλέφωνο", "Telefone"], "Saat ücreti (€)": ["Stundenlohn (€)", "Ωρομίσθιο (€)", "Valor por hora (€)"], "Dil": ["Sprache", "Γλώσσα", "Idioma"], "Aylık analiz": ["Monatsbericht", "Μηνιαία αναφορά", "Relatório mensal"], "Toplam saat": ["Gesamtstunden", "Σύνολο ωρών", "Total de horas"], "Toplam kazanç": ["Gesamtverdienst", "Σύνολο αποδοχών", "Total ganho"], "Yedekle": ["Sichern", "Αντίγραφο", "Fazer cópia"], "Geri yükle": ["Wiederherstellen", "Επαναφορά", "Restaurar"], "Yedek metni": ["Sicherungstext", "Κείμενο αντιγράφου", "Texto da cópia"], "sa": ["Std.", "ώρ.", "h"], "En çok çalıştığın hafta": ["Stärkste Woche", "Πιο φορτωμένη εβδομάδα", "Semana mais intensa"], "Bu ayda kayıt yok.": ["Keine Einträge in diesem Monat.", "Δεν υπάρχουν εγγραφές αυτόν τον μήνα.", "Sem registos neste mês."], "Bu cihaza kaydedildi.": ["Auf diesem Gerät gespeichert.", "Αποθηκεύτηκε σε αυτή τη συσκευή.", "Guardado neste dispositivo."], "Hesaba bağlı": ["Mit Konto verbunden", "Συνδεδεμένο με λογαριασμό", "Ligado à conta"], "Hesabına kaydedildi": ["Im Konto gespeichert", "Αποθηκεύτηκε στον λογαριασμό", "Guardado na conta"], "Kaydedilemedi": ["Nicht gespeichert", "Δεν αποθηκεύτηκε", "Não guardado"], "Hesaba kaydedilemedi": ["Speichern im Konto fehlgeschlagen", "Αποτυχία αποθήκευσης στον λογαριασμό", "Falha ao guardar na conta"], "Yükleniyor…": ["Laden…", "Φόρτωση…", "A carregar…"], "Kayıtlar okunamadı. Sayfayı yenile.": ["Laden fehlgeschlagen. Seite neu laden.", "Αποτυχία φόρτωσης. Ανανεώστε τη σελίδα.", "Falha ao carregar. Atualize a página."], "Kayıtlar okunamadı.": ["Einträge nicht geladen.", "Οι εγγραφές δεν φορτώθηκαν.", "Registos não carregados."], "Profil okunamadı.": ["Profil nicht geladen.", "Το προφίλ δεν φορτώθηκε.", "Perfil não carregado."], "Ücret değiştirilemedi. Tekrar dene.": ["Lohn nicht geändert. Erneut versuchen.", "Το ωρομίσθιο δεν άλλαξε. Δοκιμάστε ξανά.", "Valor não alterado. Tente de novo."], "Yedeklenecek kayıt bulunamadı.": ["Nichts zu sichern.", "Δεν υπάρχει τίποτα για αντίγραφο.", "Nada para copiar."], "Kopyalandı. Notlar’a yapıştırıp sakla.": ["Kopiert. In Notizen einfügen und aufbewahren.", "Αντιγράφηκε. Επικολλήστε το στις Σημειώσεις.", "Copiado. Cole nas Notas e guarde."], "Kutudaki metnin tamamını kopyalayıp Notlar’a yapıştır.": ["Gesamten Text kopieren und in Notizen einfügen.", "Αντιγράψτε όλο το κείμενο στις Σημειώσεις.", "Copie todo o texto e cole nas Notas."], "Yedeği kutuya yapıştır, sonra tekrar Geri yükle’ye bas.": ["Sicherung einfügen, dann erneut Wiederherstellen tippen.", "Επικολλήστε το αντίγραφο και πατήστε ξανά Επαναφορά.", "Cole a cópia e toque outra vez em Restaurar."], "Yedek geri yüklendi.": ["Sicherung wiederhergestellt.", "Η επαναφορά ολοκληρώθηκε.", "Cópia restaurada."], "Bu metin okunamadı. Yedeğin tamamını yapıştır.": ["Text nicht lesbar. Ganze Sicherung einfügen.", "Μη αναγνώσιμο κείμενο. Επικολλήστε όλο το αντίγραφο.", "Texto ilegível. Cole a cópia completa."], "Haftayı paylaş": ["Woche teilen", "Κοινοποίηση εβδομάδας", "Partilhar semana"], "Ücreti de göster": ["Lohn anzeigen", "Εμφάνιση αμοιβής", "Mostrar valor"], "Paylaş": ["Teilen", "Κοινοποίηση", "Partilhar"], "Paylaşılacak kayıt yok.": ["Nichts zu teilen.", "Δεν υπάρχει τίποτα για κοινοποίηση.", "Nada para partilhar."], "Kopyalandı.": ["Kopiert.", "Αντιγράφηκε.", "Copiado."], "Metni kutudan kopyala.": ["Text aus dem Feld kopieren.", "Αντιγράψτε το κείμενο από το πλαίσιο.", "Copie o texto da caixa."], "Analiz": ["Analyse", "Ανάλυση", "Análise"], "Hafta": ["Woche", "Εβδομάδα", "Semana"], "Ay": ["Monat", "Μήνας", "Mês"], "Notlar": ["Notizen", "Σημειώσεις", "Notas"]};
+for(const k in E)D[k].push(...E[k]);
+const t=k=>lang==='tr'||!D[k]?k:D[k][['nl','en','bg','ar','de','el','pt'].indexOf(lang)];
+const loc=()=>({tr:'tr-TR',nl:'nl-NL',en:'en-GB',bg:'bg-BG',ar:'ar-u-ca-gregory-nu-latn',de:'de-DE',el:'el-GR',pt:'pt-PT'})[lang]||'tr-TR';
+const nodes=[];
+(function walk(n){n.childNodes.forEach(c=>{if(c.nodeType===3){if(D[c.data.trim()])nodes.push([c,'data',c.data.trim()])}else if(c.tagName!=='SCRIPT')walk(c)});if(n.placeholder&&D[n.placeholder])nodes.push([n,'placeholder',n.placeholder])})(document.body);
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';nodes.forEach(([n,p,k])=>n[p]=t(k));$('lang').value=lang}
+applyLang();
+const names=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const num=v=>{const n=parseFloat(String(v||'').replace(',','.'));return n>0?n:0};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+function iso(m){const t=new Date(m);t.setDate(t.getDate()+3);const y=t.getFullYear();return[y,1+Math.floor(Math.round((t-new Date(y,0,1,12))/864e5)/7)]}
+const START=new Date(2027,0,4,12),home=()=>new Date(Math.max(monday(new Date()),START));
+let cur=home(),key,data,ready=false,db=null,base,lastRate='',chain=Promise.resolve(),timers={};
+
+let why='';
+const pending={},LOCAL='Bu cihaza kaydedildi.';
+async function read(k){
+  let a=null,b=null;
+  try{a=JSON.parse(localStorage.getItem('ct-'+k))}catch(e){}
+  if(db){try{const s=await db.doc(base+k).get();if(s.exists)b=JSON.parse(JSON.stringify(s.data()))}catch(e){if(!a)throw e}}
+  if(db&&a&&(!b||(a.t||0)>(b.t||0))){pending[k]=a;flush(k)}
+  return a&&(!b||(a.t||0)>(b.t||0))?a:b;
+}
+function flush(k){
+  const v=pending[k];if(!v)return;
+  delete pending[k];clearTimeout(timers[k]);
+  chain=chain.then(async()=>{await db.doc(base+k).set(v);$('msg').textContent=t('Hesabına kaydedildi')})
+    .catch(e=>$('msg').textContent=t('Hesaba kaydedilemedi')+' ('+(e.code||e.message||'hata')+')');
+}
+function save(k,v){
+  const copy={...JSON.parse(JSON.stringify(v)),t:Date.now()};
+  let ok=true;
+  try{localStorage.setItem('ct-'+k,JSON.stringify(copy))}catch(e){ok=false}
+  if(!db){$('msg').textContent=ok?t(LOCAL)+' '+why:t('Kaydedilemedi');return}
+  pending[k]=copy;clearTimeout(timers[k]);timers[k]=setTimeout(()=>flush(k),500);
+}
+const flushAll=()=>Object.keys(pending).forEach(flush);
+addEventListener('change',flushAll);addEventListener('pagehide',flushAll);
+document.addEventListener('visibilitychange',flushAll);
+
+function totals(){
+  let h=0,e=0;
+  Object.values(data.days).forEach(d=>{h+=num(d.h);e+=num(d.h)*num(d.r||data.rate)});
+  $('th').textContent=h.toLocaleString(loc())+' '+t('sa');
+  $('te').textContent=eur(e);
+}
+async function show(){
+  $('prev').disabled=cur<=START;const[y,w]=iso(cur),k=y+'-W'+w;key=k;ready=false;data={days:{},rate:lastRate};
+  $('wk').textContent=wname(w);
+  const end=new Date(cur);end.setDate(end.getDate()+6);
+  const f={day:'numeric',month:'long',year:'numeric'};
+  $('range').textContent=cur.toLocaleDateString(loc(),f)+' – '+end.toLocaleDateString(loc(),f);
+  draw();$('msg').textContent=t('Yükleniyor…');
+  try{
+    await chain;const got=await read(k);
+    if(k!==key)return;
+    if(got)data={days:got.days||{},rate:got.rate||''};
+    ready=true;draw();$('msg').textContent=db?t('Hesaba bağlı'):t(LOCAL)+' '+why;
+  }catch(e){if(k===key)$('msg').textContent=t('Kayıtlar okunamadı. Sayfayı yenile.')}
+}
+function draw(){
+  $('days').textContent='';
+  const today=new Date().toDateString();
+  names.forEach((n,i)=>{
+    const d=new Date(cur);d.setDate(d.getDate()+i);
+    const row=document.createElement('div');row.className='day';
+    row.innerHTML='<div class="date'+(d.toDateString()===today?' today':'')+'">'+d.toLocaleDateString(loc(),{weekday:'short'})+'<b>'+d.getDate()+'</b>'+d.toLocaleDateString(loc(),{month:'short'})+'</div><div class="f"><input class="p" data-k="p" placeholder="Çalışma yeri"><input data-k="h" inputmode="decimal" placeholder="Süre (saat)"><input data-k="r" inputmode="decimal" placeholder="€/saat"></div>';
+    row.querySelectorAll('input').forEach(el=>{
+      const c=el.dataset.k;el.value=(data.days[i]||{})[c]||'';el.placeholder=t(el.placeholder);el.disabled=!ready;
+      el.setAttribute('aria-label',d.toLocaleDateString(loc(),{weekday:'long'})+' '+el.placeholder);
+      if(c==='r'&&data.rate)el.placeholder=data.rate+' '+t('€/saat');
+      el.oninput=()=>{(data.days[i]=data.days[i]||{})[c]=el.value;totals();save(key,data)};
+    });
+    $('days').append(row);
+  });
+  totals();
+}
+const wname=n=>lang==='tr'?n+'. Hafta':lang==='bg'?'Седмица '+n:lang==='ar'?'الأسبوع '+n:({de:'Woche ',el:'Εβδομάδα ',pt:'Semana '}[lang]||'Week ')+n;
+let hide=false;try{hide=localStorage.getItem('ct-hide')==='1'}catch(e){}
+document.body.classList.toggle('hide',hide);
+const eur=e=>hide?'€ ••••':e.toLocaleString(loc(),{style:'currency',currency:'EUR'});
+const weekStart=k=>{const[y,w]=k.split('-W').map(Number),d=monday(new Date(y,0,4,12));d.setDate(d.getDate()+(w-1)*7);return d};
+async function allWeeks(){
+  const out={},add=(k,v)=>{if(/^\d{4}-W\d+$/.test(k)&&v&&(!out[k]||(v.t||0)>(out[k].t||0)))out[k]=v};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ct-\d{4}-W\d+$/.test(k))add(k.slice(3),JSON.parse(localStorage.getItem(k)))}}catch(e){}
+  flushAll();await chain;
+  if(db){const q=await db.collection(base.slice(0,-1)).get();q.docs.forEach(d=>add(d.id,JSON.parse(JSON.stringify(d.data()))))}
+  return out;
+}
+$('rate').onchange=async e=>{
+  const old=lastRate,r=e.target.value;
+  try{
+    const weeks=await allWeeks(),now=monday(new Date());
+    lastRate=r;save('settings',{rate:r});
+    Object.entries(weeks).forEach(([k,w])=>{
+      if(weekStart(k)>=now)save(k,{...w,rate:r});else if(!w.rate&&old)save(k,{...w,rate:old});
+    });
+    await show();
+  }catch(x){e.target.value=old;$('msg').textContent=t('Ücret değiştirilemedi. Tekrar dene.')}
+};
+let prof={};
+const fields=['name','phone','note'];
+async function openProf(){
+  $('main').hidden=true;$('prof').hidden=false;scrollTo(0,0);
+  fields.forEach(f=>$(f).disabled=true);
+  try{await chain;prof=await read('profile')||{};fields.forEach(f=>{$(f).value=prof[f]||'';$(f).disabled=false});delete prof.birth;delete prof.blood}
+  catch(e){$('msg').textContent=t('Profil okunamadı.')}
+  $('rate').value=lastRate;
+}
+fields.forEach(f=>$(f).oninput=()=>{prof[f]=$(f).value;save('profile',prof)});
+$('open').onclick=openProf;
+$('close').onclick=()=>{$('prof').hidden=true;$('main').hidden=false;show()};
+let mode='w',aweek=null;
+async function analyse(){
+  if(!aweek)aweek=home();
+  const wm=mode==='w',m=$('month').value;
+  $('wnav').hidden=!wm;$('month').hidden=wm;
+  $('mw').className=wm?'on':'';$('mm').className=wm?'':'on';
+  $('aw').textContent=wname(iso(aweek)[1]);$('ap').disabled=aweek<=START;
+  let weeks;
+  try{weeks=await allWeeks()}catch(e){$('best').textContent=t('Kayıtlar okunamadı.');return}
+  const sum={};let th=0,te=0;
+  Object.entries(weeks).forEach(([k,w])=>{
+    Object.entries(w.days||{}).forEach(([i,d])=>{
+      const x=weekStart(k);x.setDate(x.getDate()+Number(i));
+      const h=num(d.h);
+      if(!h||x<START)return;
+      if(wm?weekStart(k).toDateString()!==aweek.toDateString():x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')!==m)return;
+      const e=h*num(d.r||w.rate||lastRate),key=wm?x.getTime():weekStart(k).getTime();
+      sum[key]=sum[key]||{h:0,e:0};sum[key].h+=h;sum[key].e+=e;th+=h;te+=e;
+    });
+  });
+  const list=Object.keys(sum).map(Number).sort((p,q)=>p-q).map(k=>({...sum[k],name:wm?new Date(k).toLocaleDateString(loc(),{weekday:'short',day:'numeric'}):wname(iso(new Date(k))[1])}));
+  const max=Math.max(0,...list.map(x=>x.h)),top=list.find(x=>x.h===max);
+  $('mh').textContent=th.toLocaleString(loc())+' '+t('sa');$('me').textContent=eur(te);
+  $('best').textContent=!top?'':wm?'':t('En çok çalıştığın hafta')+': '+top.name+' ('+max.toLocaleString(loc())+' '+t('sa')+')';
+  $('bars').textContent='';
+  list.forEach(x=>{
+    const d=document.createElement('div');d.className='bar'+(x.h===max?' top':'');
+    d.textContent=x.name+': '+x.h.toLocaleString(loc())+' '+t('sa')+', '+eur(x.e);
+    const i=document.createElement('i');i.style.width=(x.h/max*100)+'%';d.append(i);$('bars').append(d);
+  });
+}
+$('mw').onclick=()=>{mode='w';analyse()};$('mm').onclick=()=>{mode='m';analyse()};
+const step=n=>{const d=new Date(aweek);d.setDate(d.getDate()+n);if(d>=START){aweek=d;analyse()}};
+$('ap').onclick=()=>step(-7);$('an').onclick=()=>step(7);
+$('lang').onchange=()=>{lang=$('lang').value;try{localStorage.setItem('ct-lang',lang)}catch(e){}applyLang();if(!$('anabox').hidden)analyse();if(!$('shbox').hidden)fillWeeks()};
+let shared={};
+function shareText(){
+  const k=$('pick').value,w=shared[k];$('shmsg').textContent='';
+  if(!w){$('shtext').value='';return}
+  const pay=$('pay').checked,lines=[],m=weekStart(k);let th=0,te=0;
+  for(let i=0;i<7;i++){
+    const d=w.days[i]||{},h=num(d.h);if(!h&&!d.p)continue;
+    const x=new Date(m);x.setDate(x.getDate()+i);
+    const e=h*num(d.r||w.rate||lastRate);th+=h;te+=e;
+    lines.push(x.toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'short'})+': '+(d.p||'').trim()+' – '+h.toLocaleString(loc())+' '+t('sa')+(pay?' – '+eur(e):''));
+  }
+  $('shtext').value=[($('name').value?$('name').value+' – ':'')+wname(iso(m)[1]),...lines,t('Toplam saat')+': '+th.toLocaleString(loc())+' '+t('sa'),...(pay?[t('Toplam kazanç')+': '+eur(te)]:[]),'https://sdtkrdnz.github.io/calismatakvimi'].join('\n');
+}
+async function fillWeeks(){
+  const keep=$('pick').value;
+  try{shared=await allWeeks()}catch(e){$('shmsg').textContent=t('Kayıtlar okunamadı.');return}
+  const keys=Object.keys(shared).filter(k=>weekStart(k)>=START&&Object.values(shared[k].days||{}).some(d=>num(d.h))).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+  $('pick').textContent='';
+  keys.forEach(k=>{const m=weekStart(k),end=new Date(m);end.setDate(end.getDate()+6);const f={day:'numeric',month:'short'};$('pick').add(new Option(wname(iso(m)[1])+' ('+m.toLocaleDateString(loc(),f)+' – '+end.toLocaleDateString(loc(),f)+')',k))});
+  if(keys.includes(keep))$('pick').value=keep;
+  shareText();
+  if(!keys.length)$('shmsg').textContent=t('Paylaşılacak kayıt yok.');
+}
+$('shw').onclick=()=>{$('shbox').hidden=false;fillWeeks()};
+$('pick').onchange=shareText;$('pay').onchange=shareText;
+$('send').onclick=async()=>{
+  const text=$('shtext').value;if(!text)return;
+  try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);$('shmsg').textContent=t('Kopyalandı.')}
+  catch(e){$('shtext').select();$('shmsg').textContent=t('Metni kutudan kopyala.')}
+};
+$('eye').onclick=()=>{
+  hide=!hide;try{localStorage.setItem('ct-hide',hide?'1':'0')}catch(e){}
+  document.body.classList.toggle('hide',hide);
+  if(hide){$('pay').checked=false;$('rate').blur()}
+  if(!$('anabox').hidden)analyse();if(!$('shbox').hidden)shareText();
+};
+$('ana').onclick=()=>{
+  $('anabox').hidden=false;
+  if(!$('month').value){const d=home();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+  analyse();
+};
+$('month').onchange=analyse;
+const okKey=k=>/^(settings|profile|\d{4}-W\d{1,2})$/.test(k);
+$('bak').onclick=async()=>{
+  const out={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ct-')&&okKey(k.slice(3)))out[k.slice(3)]=JSON.parse(localStorage.getItem(k))}}catch(e){}
+  if(!Object.keys(out).length){$('bmsg').textContent=t('Yedeklenecek kayıt bulunamadı.');return}
+  const box=$('box');box.hidden=false;box.value=JSON.stringify(out);box.select();
+  try{await navigator.clipboard.writeText(box.value);$('bmsg').textContent=t('Kopyalandı. Notlar’a yapıştırıp sakla.')}
+  catch(e){$('bmsg').textContent=t('Kutudaki metnin tamamını kopyalayıp Notlar’a yapıştır.')}
+};
+$('res').onclick=()=>{
+  const box=$('box');
+  if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';$('bmsg').textContent=t('Yedeği kutuya yapıştır, sonra tekrar Geri yükle’ye bas.');return}
+  try{
+    const list=Object.entries(JSON.parse(box.value)).filter(([k,v])=>okKey(k)&&v&&typeof v==='object');
+    if(!list.length)throw 0;
+    list.forEach(([k,v])=>{save(k,v);if(k==='settings')lastRate=v.rate||''});
+    box.hidden=true;box.value='';$('bmsg').textContent=t('Yedek geri yüklendi.');show();
+  }catch(e){$('bmsg').textContent=t('Bu metin okunamadı. Yedeğin tamamını yapıştır.')}
+};
+const move=n=>{const d=new Date(cur);d.setDate(d.getDate()+n);if(d<START)return;cur=d;show()};
+$('prev').onclick=()=>move(-7);$('next').onclick=()=>move(7);
+$('now').onclick=()=>{cur=home();show()};
+(async()=>{
+  try{lastRate=JSON.parse(localStorage.getItem('ct-settings')).rate||''}catch(e){}
+  why='';show();
+  try{
+    if(window.claude){
+      const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+      const id=u&&await u.id();
+      if(d&&id){base='data/users/'+id+'/';db=d}else why=!d?'(v6 K2)':'(v6 K3)';
+    }else why='';
+    lastRate=(await read('settings')||{}).rate||'';
+  }catch(e){why='(v6 K4 '+(e.code||e.message||'')+')'}
+  await show();if(!$('prof').hidden)openProf();
+})();
+</script>
+</body>
+</html>
